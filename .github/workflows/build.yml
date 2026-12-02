@@ -1,56 +1,42 @@
-name: Build
+
+name: Build Shelest
+
 on:
   push:
+    branches: [main, master]
   workflow_dispatch:
-
-permissions:
-  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - name: Unzip project
+      - name: Распаковка проекта
         run: |
-          if [ -f Shelest.zip ]; then
-            mkdir -p proj
-            unzip -o Shelest.zip -d proj
+          if [ -f Shelest-redesigned.zip ]; then
+            unzip -o Shelest-redesigned.zip -d .
           fi
+          test -f settings.gradle.kts
 
-      - uses: actions/setup-java@v4
+      - name: Установка Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: '17'
 
-      - uses: gradle/actions/setup-gradle@v3
+      - name: Установка Gradle
+        uses: gradle/actions/setup-gradle@v3
         with:
-          gradle-version: 8.9
+          gradle-version: '8.9'
 
-      - name: Find project
-        id: p
-        run: |
-          F=$(find . -name settings.gradle.kts | head -n1)
-          if [ -z "$F" ]; then
-            echo "settings.gradle.kts не найден"
-            find . -not -path "./.git/*" | head -50
-            exit 1
-          fi
-          echo "dir=$(dirname "$F")" >> $GITHUB_OUTPUT
-
-      - name: Build
-        working-directory: ${{ steps.p.outputs.dir }}
+      - name: Сборка APK
         run: gradle assembleDebug --no-daemon
 
-      - uses: actions/upload-artifact@v4
+      - name: Сохранение APK
+        uses: actions/upload-artifact@v4
         with:
-          name: Shelest-debug
-          path: "**/build/outputs/apk/debug/*.apk"
-
-      - name: Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ github.run_number }}
-          name: Shelest 1.${{ github.run_number }}
-          files: "**/build/outputs/apk/debug/*.apk"
+          name: Shelest-APK
+          path: app/build/outputs/apk/debug/*.apk
