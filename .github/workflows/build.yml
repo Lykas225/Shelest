@@ -6,6 +6,9 @@ on:
     branches: [main, master]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -14,29 +17,55 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Распаковка проекта
+      - name: Unpack project archive
         run: |
-          if [ -f Shelest-redesigned.zip ]; then
-            unzip -o Shelest-redesigned.zip -d .
-          fi
+          for z in *.zip; do
+            if [ -f "$z" ]; then
+              echo "Unpacking $z"
+              unzip -o "$z" -d .
+              break
+            fi
+          done
           test -f settings.gradle.kts
 
-      - name: Установка Java
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Установка Gradle
+      - name: Setup Gradle 8.9
         uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.9'
 
-      - name: Сборка APK
+      - name: Assemble Debug APK
         run: gradle assembleDebug --no-daemon
 
-      - name: Сохранение APK
+      - name: Prepare versioned APK
+        run: |
+          APK_SRC=$(ls app/build/outputs/apk/debug/*.apk | head -n 1)
+          cp "$APK_SRC" "Shelest-v4.${GITHUB_RUN_NUMBER}.apk"
+
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Shelest-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: Shelest-v4.*.apk
+
+      - name: Publish OTA GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v${GITHUB_RUN_NUMBER}"
+          APK_FILE="Shelest-v4.${GITHUB_RUN_NUMBER}.apk"
+          COMMIT_MSG=$(git log -1 --pretty=%B | head -n 10)
+          NOTES=$(printf "Сборка Шелест 4.%s (build %s)\n\n%s" "${GITHUB_RUN_NUMBER}" "${GITHUB_RUN_NUMBER}" "${COMMIT_MSG}")
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK_FILE" --clobber
+          else
+            gh release create "$TAG" "$APK_FILE" \
+              --title "Шелест 4.${GITHUB_RUN_NUMBER}" \
+              --notes "$NOTES" \
+              --latest
+          fi
