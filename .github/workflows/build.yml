@@ -9,6 +9,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Unzip project
+        run: |
+          if [ -f Shelest.zip ]; then
+            mkdir -p proj
+            unzip -o Shelest.zip -d proj
+          fi
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
