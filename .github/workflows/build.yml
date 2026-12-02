@@ -3,6 +3,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -30,7 +33,7 @@ jobs:
         run: |
           F=$(find . -name settings.gradle.kts | head -n1)
           if [ -z "$F" ]; then
-            echo "settings.gradle.kts не найден. Файлы в репозитории:"
+            echo "settings.gradle.kts не найден"
             find . -not -path "./.git/*" | head -50
             exit 1
           fi
@@ -44,3 +47,10 @@ jobs:
         with:
           name: Shelest-debug
           path: "**/build/outputs/apk/debug/*.apk"
+
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: Shelest 1.${{ github.run_number }}
+          files: "**/build/outputs/apk/debug/*.apk"
