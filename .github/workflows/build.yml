@@ -1,14 +1,39 @@
 name: Build
-on: [push, workflow_dispatch]
+on:
+  push:
+  workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
+        with:
+          distribution: temurin
+          java-version: 17
+
       - uses: gradle/actions/setup-gradle@v3
-        with: { gradle-version: 8.9 }
-      - run: gradle assembleDebug --no-daemon
+        with:
+          gradle-version: 8.9
+
+      - name: Find project
+        id: p
+        run: |
+          F=$(find . -name settings.gradle.kts | head -n1)
+          if [ -z "$F" ]; then
+            echo "settings.gradle.kts не найден. Файлы в репозитории:"
+            find . -not -path "./.git/*" | head -50
+            exit 1
+          fi
+          echo "dir=$(dirname "$F")" >> $GITHUB_OUTPUT
+
+      - name: Build
+        working-directory: ${{ steps.p.outputs.dir }}
+        run: gradle assembleDebug --no-daemon
+
       - uses: actions/upload-artifact@v4
-        with: { name: Shelest-debug, path: app/build/outputs/apk/debug/*.apk }
+        with:
+          name: Shelest-debug
+          path: "**/build/outputs/apk/debug/*.apk"
