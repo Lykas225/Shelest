@@ -1,5 +1,4 @@
-
-name: Build Shelest
+name: Build Shelest Release
 
 on:
   push:
@@ -39,33 +38,33 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Assemble Debug APK
-        run: gradle assembleDebug --no-daemon
+      - name: Assemble Release APK
+        run: gradle assembleRelease --no-daemon
 
-      - name: Prepare versioned APK
+      - name: Prepare versioned Release APK
         run: |
-          APK_SRC=$(ls app/build/outputs/apk/debug/*.apk | head -n 1)
-          cp "$APK_SRC" "Shelest-v4.${GITHUB_RUN_NUMBER}.apk"
+          APK_SRC=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
+          cp "$APK_SRC" "Shelest-v8.${GITHUB_RUN_NUMBER}-release.apk"
 
-      - name: Upload APK artifact
+      - name: Upload Release APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Shelest-APK
-          path: Shelest-v4.*.apk
+          name: Shelest-Release-APK
+          path: Shelest-v8.*-release.apk
 
       - name: Publish OTA GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v${GITHUB_RUN_NUMBER}"
-          APK_FILE="Shelest-v4.${GITHUB_RUN_NUMBER}.apk"
+          APK_FILE="Shelest-v8.${GITHUB_RUN_NUMBER}-release.apk"
           COMMIT_MSG=$(git log -1 --pretty=%B | head -n 10)
-          NOTES=$(printf "Сборка Шелест 4.%s (build %s)\n\n%s" "${GITHUB_RUN_NUMBER}" "${GITHUB_RUN_NUMBER}" "${COMMIT_MSG}")
+          NOTES=$(printf "Релизная сборка Шелест 8.%s (Release · build %s)\n\n%s" "${GITHUB_RUN_NUMBER}" "${GITHUB_RUN_NUMBER}" "${COMMIT_MSG}")
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK_FILE" --clobber
           else
             gh release create "$TAG" "$APK_FILE" \
-              --title "Шелест 4.${GITHUB_RUN_NUMBER}" \
+              --title "Шелест 8.${GITHUB_RUN_NUMBER} (Release)" \
               --notes "$NOTES" \
               --latest
           fi
