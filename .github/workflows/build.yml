@@ -38,33 +38,55 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Decode Release Keystore from GitHub Secrets
+        env:
+          SIGNING_KEY_BASE64: ${{ secrets.SIGNING_KEY_BASE64 }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          if [ -z "$SIGNING_KEY_BASE64" ] || [ -z "$SIGNING_STORE_PASSWORD" ] || [ -z "$SIGNING_KEY_ALIAS" ]; then
+            echo "::error::Отсутствуют GitHub Secrets для подписи! Добавьте SIGNING_KEY_BASE64, SIGNING_STORE_PASSWORD, SIGNING_KEY_ALIAS и SIGNING_KEY_PASSWORD в Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          echo "$SIGNING_KEY_BASE64" | base64 --decode > "${RUNNER_TEMP}/shelest-release.keystore"
+          echo "SIGNING_KEYSTORE_PATH=${RUNNER_TEMP}/shelest-release.keystore" >> "$GITHUB_ENV"
+
       - name: Assemble Release APK
+        env:
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: gradle assembleRelease --no-daemon
+
+      - name: Cleanup Keystore
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/shelest-release.keystore"
 
       - name: Prepare versioned Release APK
         run: |
           APK_SRC=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
-          cp "$APK_SRC" "Shelest-v8.${GITHUB_RUN_NUMBER}-release.apk"
+          cp "$APK_SRC" "Shelest-v10.${GITHUB_RUN_NUMBER}-release.apk"
 
       - name: Upload Release APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Shelest-Release-APK
-          path: Shelest-v8.*-release.apk
+          path: Shelest-v10.*-release.apk
 
       - name: Publish OTA GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v${GITHUB_RUN_NUMBER}"
-          APK_FILE="Shelest-v8.${GITHUB_RUN_NUMBER}-release.apk"
+          APK_FILE="Shelest-v10.${GITHUB_RUN_NUMBER}-release.apk"
           COMMIT_MSG=$(git log -1 --pretty=%B | head -n 10)
-          NOTES=$(printf "Релизная сборка Шелест 8.%s (Release · build %s)\n\n%s" "${GITHUB_RUN_NUMBER}" "${GITHUB_RUN_NUMBER}" "${COMMIT_MSG}")
+          NOTES=$(printf "Релизная сборка Шелест 10.%s (Release · build %s)\n\n%s" "${GITHUB_RUN_NUMBER}" "${GITHUB_RUN_NUMBER}" "${COMMIT_MSG}")
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK_FILE" --clobber
           else
             gh release create "$TAG" "$APK_FILE" \
-              --title "Шелест 8.${GITHUB_RUN_NUMBER} (Release)" \
+              --title "Шелест 10.${GITHUB_RUN_NUMBER} (Release)" \
               --notes "$NOTES" \
               --latest
           fi
