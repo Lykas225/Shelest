@@ -1,0 +1,4 @@
+<resources>
+    <string name="notif_channel_name">Воспроизведение аудиокниг</string>
+    <string name="widget_description">Лесной мини-плеер Шелеста</string>
+</resources>

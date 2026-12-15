@@ -1,0 +1,59 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Soft forest-gold ambient glow -->
+    <path
+        android:fillColor="#22E6AD4F"
+        android:pathData="M54,18 A36,36 0 1,1 53.9,18 Z" />
+    <path
+        android:fillColor="#285FA87E"
+        android:pathData="M54,28 A24,24 0 1,1 53.9,28 Z" />
+
+    <!-- Elegant Shelest leaf rising from open book -->
+    <path
+        android:fillColor="#193A2B"
+        android:strokeColor="#E6AD4F"
+        android:strokeWidth="2.6"
+        android:strokeLineJoin="round"
+        android:pathData="M54,54 C42,46 39,30 56,20 C70,30 67,46 54,54 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#F7CF7E"
+        android:strokeWidth="2.0"
+        android:strokeLineCap="round"
+        android:pathData="M54,54 C54,42 55,32 56,23" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#E6AD4F"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:pathData="M54,44 L47,38 M55,37 L61,32" />
+
+    <!-- Subtle soundwave accents flanking the leaf -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#D99B43"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:pathData="M31,45 L31,37 M77,45 L77,37 M24,48 L24,43 M84,48 L84,43" />
+
+    <!-- Golden open book base -->
+    <path
+        android:fillColor="#A86B22"
+        android:pathData="M18,58 C30,52 43,55 54,65 C65,55 78,52 90,58 L91,82 C77,76 65,78 54,88 C43,78 31,76 17,82 Z" />
+    <path
+        android:fillColor="#E6AD4F"
+        android:pathData="M22,56 C33,51 44,54 53,63 L53,81 C43,73 33,71 21,75 Z" />
+    <path
+        android:fillColor="#F7CF7E"
+        android:pathData="M86,56 C75,51 64,54 55,63 L55,81 C65,73 75,71 87,75 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#7A4C14"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:pathData="M54,63 L54,85" />
+</vector>

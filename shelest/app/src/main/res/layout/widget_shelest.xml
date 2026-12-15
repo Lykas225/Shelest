@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_widget_forest"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="12dp"
+    android:paddingEnd="12dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp">
+
+    <ImageView
+        android:id="@+id/widget_logo"
+        android:layout_width="34dp"
+        android:layout_height="34dp"
+        android:background="@drawable/bg_widget_btn"
+        android:padding="7dp"
+        android:src="@drawable/ic_notif_shelest"
+        android:contentDescription="Шелест" />
+
+    <LinearLayout
+        android:id="@+id/widget_text_area"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginStart="10dp"
+        android:layout_marginEnd="8dp"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/widget_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Шелест"
+            android:textColor="#FFF2F6F3"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_subtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Нажмите для выбора книги"
+            android:textColor="#FF9BB2A5"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/widget_btn_rewind"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:background="@drawable/bg_widget_btn"
+        android:contentDescription="Назад"
+        android:padding="8dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_notif_replay" />
+
+    <ImageButton
+        android:id="@+id/widget_btn_play"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_marginStart="8dp"
+        android:layout_marginEnd="8dp"
+        android:background="@drawable/bg_widget_play"
+        android:contentDescription="Воспроизвести"
+        android:padding="10dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_widget_play" />
+
+    <ImageButton
+        android:id="@+id/widget_btn_forward"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:background="@drawable/bg_widget_btn"
+        android:contentDescription="Вперёд"
+        android:padding="8dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_notif_forward" />
+
+</LinearLayout>

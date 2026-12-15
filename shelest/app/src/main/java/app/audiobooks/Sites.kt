@@ -1,0 +1,67 @@
+package app.audiobooks
+
+data class Site(
+    val name: String,
+    val url: String,
+    val searchTemplates: List<String> = emptyList(),
+    val tryDlePost: Boolean = true,
+    val previewHeavy: Boolean = false,
+    val priority: Int = 0,
+    val genrePaths: List<String> = emptyList()
+)
+
+val SITES = listOf(
+    // --- Приоритетные быстрые полные библиотеки (проверяются первыми) ---
+    Site("Книга в ухе", "https://knigavuhe.org", listOf("{u}/search/?q={q}"), tryDlePost = false, priority = 10, genrePaths = listOf("{u}/genre/{slug}/")),
+    Site("Akniga", "https://akniga.org", listOf("{u}/search/books?q={q}", "{u}/search?q={q}"), tryDlePost = false, priority = 10, genrePaths = listOf("{u}/section/{slug}/")),
+    Site("ИзиБук PDA", "https://pda.izib.uk", listOf("{u}/search?q={q}", "{u}/?q={q}"), tryDlePost = false, priority = 9, genrePaths = listOf("{u}/genre/{slug}/", "{u}/{slug}/")),
+    Site("ИзиБук", "https://izib.uk", listOf("{u}/search?q={q}", "{u}/?q={q}"), tryDlePost = false, priority = 9, genrePaths = listOf("{u}/genre/{slug}/", "{u}/{slug}/")),
+    Site("Baza книг", "https://baza-knig.top", listOf("{u}/index.php?do=search&subaction=search&story={q}", "{u}/?s={q}"), tryDlePost = true, priority = 9, genrePaths = listOf("{u}/{slug}/")),
+    Site("Baza книг (зеркало)", "https://baza-knig.rip", listOf("{u}/index.php?do=search&subaction=search&story={q}", "{u}/?s={q}"), tryDlePost = true, priority = 9, genrePaths = listOf("{u}/{slug}/")),
+    Site("AudioBoo", "https://audioboo.org", listOf("{u}/index.php?do=search&subaction=search&story={q}", "{u}/?s={q}"), tryDlePost = true, priority = 9, genrePaths = listOf("{u}/{slug}/")),
+    Site("Книгоблуд", "https://www.knigoblud.club", listOf("{u}/search?q={q}", "{u}/?s={q}"), tryDlePost = false, priority = 8, genrePaths = listOf("{u}/genre/{slug}/", "{u}/{slug}/")),
+    Site("Слушкин Ру", "https://slushkinru.com", listOf("{u}/index.php?do=search&subaction=search&story={q}", "{u}/?s={q}"), tryDlePost = true, priority = 8, genrePaths = listOf("{u}/{slug}/")),
+    Site("КнигоРай", "https://knigorai.com", listOf("{u}/search?q={q}", "{u}/?q={q}"), tryDlePost = false, priority = 8, genrePaths = listOf("{u}/genre/{slug}/", "{u}/{slug}/")),
+    Site("AudioKniga.one", "https://audiokniga.one", listOf("{u}/?s={q}", "{u}/search?q={q}"), tryDlePost = false, priority = 8, genrePaths = listOf("{u}/genre/{slug}/", "{u}/{slug}/")),
+    Site("ЗвукБук", "https://zvukbook.com", listOf("{u}/?s={q}", "{u}/search/?q={q}"), tryDlePost = true, priority = 7, genrePaths = listOf("{u}/{slug}/", "{u}/genre/{slug}/")),
+    Site("Аудиокниги в ухе", "https://audioknigivuhe.com", listOf("{u}/index.php?do=search&subaction=search&story={q}", "{u}/?s={q}"), tryDlePost = true, priority = 7, genrePaths = listOf("{u}/{slug}/")),
+    Site("BooksAudio-Online", "https://booksaudio-online.com", listOf("{u}/index.php?do=search&subaction=search&story={q}", "{u}/?s={q}"), tryDlePost = true, priority = 7, genrePaths = listOf("{u}/{slug}/")),
+    Site("Baza книг Info", "https://baza-knig.info", listOf("{u}/search?q={q}", "{u}/?s={q}"), tryDlePost = true, priority = 7, genrePaths = listOf("{u}/{slug}/")),
+    Site("Аудиокниги Fun", "https://audioknigi.fun", listOf("{u}/?s={q}", "{u}/search/?q={q}"), tryDlePost = false, priority = 7, genrePaths = listOf("{u}/genre/{slug}/", "{u}/{slug}/")),
+    Site("Мир Аудиокниг", "https://miraudioknigi.ru", listOf("{u}/?s={q}", "{u}/search?q={q}"), tryDlePost = false, priority = 6, genrePaths = listOf("{u}/genre/{slug}/", "{u}/{slug}/")),
+    Site("Аудиокнига Онлайн", "https://audiokniga-online.ru", listOf("{u}/index.php?do=search&subaction=search&story={q}", "{u}/?s={q}"), tryDlePost = true, priority = 6, genrePaths = listOf("{u}/{slug}/")),
+    Site("LisBook", "https://lisbook.org", listOf("{u}/search/?q={q}", "{u}/?s={q}"), tryDlePost = false, priority = 6, genrePaths = listOf("{u}/genre/{slug}/", "{u}/{slug}/")),
+    Site("FantBox", "https://fantbox.org", listOf("{u}/?s={q}", "{u}/search?q={q}"), tryDlePost = false, priority = 6, genrePaths = listOf("{u}/genre/{slug}/", "{u}/{slug}/")),
+
+    // --- Дополнительные библиотеки (ещё 30, всего 50) ---
+    Site("Аудиокниги всем", "https://audioknigivse.ru", listOf("{u}/?s={q}", "{u}/search?q={q}"), tryDlePost = false, priority = 5),
+    Site("Аудиокниги.PRO", "https://audioknigi.pro", listOf("{u}/?s={q}", "{u}/search?q={q}"), tryDlePost = false, priority = 5),
+    Site("СлушКинВсем", "https://slushkinvsem.ru", listOf("{u}/?s={q}", "{u}/search?q={q}"), tryDlePost = true, priority = 5),
+    Site("Aume", "https://aume.ru", listOf("{u}/?s={q}", "{u}/search?q={q}"), tryDlePost = false, priority = 5),
+    Site("УКниг", "https://uknig.com", listOf("{u}/?s={q}", "{u}/search?q={q}"), tryDlePost = false, priority = 5),
+    Site("Поле книг", "https://poleknig.com", listOf("{u}/?s={q}", "{u}/search?q={q}"), tryDlePost = false, priority = 5),
+    Site("Отруб", "https://otrub.in", listOf("{u}/?s={q}", "{u}/search?q={q}"), tryDlePost = false, priority = 5),
+    Site("Библус", "https://biblus.org", listOf("{u}/?s={q}", "{u}/search?q={q}"), tryDlePost = false, priority = 5),
+    Site("Слушать книги", "https://slushat-knigi.com", listOf("{u}/?s={q}", "{u}/search?q={q}"), tryDlePost = false, priority = 5),
+    Site("Аудиополка", "https://audiopolka.club", listOf("{u}/?s={q}", "{u}/search?q={q}"), tryDlePost = false, priority = 5),
+    Site("Lis10book", "https://lis10book.com", listOf("{u}/?s={q}", "{u}/search?q={q}"), tryDlePost = false, priority = 5),
+    Site("A-kniga", "https://a-kniga.com", listOf("{u}/?s={q}", "{u}/search?q={q}"), tryDlePost = false, priority = 4),
+    Site("Aknigi24", "https://aknigi24.com", listOf("{u}/?s={q}", "{u}/search?q={q}"), tryDlePost = false, priority = 4),
+    Site("Audio-Lib", "https://audio-lib.club", listOf("{u}/?s={q}", "{u}/search?q={q}"), tryDlePost = false, priority = 4),
+    Site("Audiokniga.life", "https://audiokniga.life", listOf("{u}/?s={q}", "{u}/search?q={q}"), tryDlePost = false, priority = 4),
+    Site("Аудиокниги онлайн", "https://audioknigi-onlain.com", listOf("{u}/?s={q}", "{u}/search?q={q}"), tryDlePost = true, priority = 4),
+    Site("Audioknigi.top", "https://audioknigi.top", listOf("{u}/?s={q}", "{u}/search?q={q}"), tryDlePost = false, priority = 4),
+    Site("Bookish", "https://bookish.site", listOf("{u}/?s={q}", "{u}/search?q={q}"), tryDlePost = false, priority = 4),
+    Site("Book-Zvuk", "https://book-zvuk.com", listOf("{u}/?s={q}", "{u}/search?q={q}"), tryDlePost = false, priority = 4),
+    Site("Голосом", "https://golosom.org", listOf("{u}/?s={q}", "{u}/search?q={q}"), tryDlePost = false, priority = 4),
+    Site("КнигиAudio", "https://knigiaudio.net", listOf("{u}/?s={q}", "{u}/search?q={q}"), tryDlePost = false, priority = 4),
+    Site("Aknig", "https://s2.aknig.xyz", listOf("{u}/?s={q}", "{u}/search?q={q}"), tryDlePost = false, priority = 4),
+    Site("Online-Knigi", "https://audiobooks.online-knigi.com", listOf("{u}/search?q={q}", "{u}/?s={q}"), tryDlePost = false, priority = 4),
+    Site("Audiobook-MP3", "https://audiobook-mp3.com", listOf("{u}/search?q={q}", "{u}/?s={q}"), tryDlePost = true, priority = 4),
+    Site("O-Audiobook", "https://o-audiobook.ru", listOf("{u}/search?q={q}", "{u}/?s={q}"), tryDlePost = true, priority = 4),
+    Site("LibrAudio", "https://libraudio.com", listOf("{u}/search?q={q}", "{u}/?s={q}"), tryDlePost = false, priority = 4),
+    Site("Дети Онлайн", "https://deti-online.com", listOf("{u}/poisk/?q={q}", "{u}/search/?q={q}"), tryDlePost = false, priority = 4, genrePaths = listOf("{u}/audioskazki/")),
+    Site("Патефон", "https://patephone.com", listOf("{u}/search?q={q}", "{u}/audiobooks?q={q}"), tryDlePost = false, priority = 4),
+    Site("Bibe.ru", "https://bibe.ru", listOf("{u}/?s={q}", "{u}/search?q={q}"), tryDlePost = false, priority = 4, genrePaths = listOf("{u}/genre/{slug}/")),
+    Site("Author.Today", "https://author.today", listOf("{u}/search?category=audiobooks&q={q}", "{u}/search?q={q}"), tryDlePost = false, previewHeavy = true, priority = 1)
+)
