@@ -773,8 +773,6 @@ fun buildBookFromLink(rawInput: String, customTitle: String = ""): Book? {
         sh != null && (sh.equals(h, ignoreCase = true) || h.endsWith(".$sh", ignoreCase = true))
     }
     val siteLabel = when {
-        YandexBooksClient.isYandexBooksUrl(url) -> YandexBooksClient.SITE_NAME
-        VkAudiobooksClient.isVkUrl(url) -> VkAudiobooksClient.SITE_NAME
         matchedSite != null -> matchedSite.name
         else -> h
     }
@@ -2048,24 +2046,7 @@ suspend fun download(ctx: Context, url: String, name: String, referer: String = 
         var extraCookie = ""
         var extraAuth = ""
         var effReferer = referer
-        val effectiveUrl = when {
-            YandexBooksClient.isYandexBookTrackUri(url) -> {
-                val (bUuid, tId) = YandexBooksClient.parseTrackUri(url)
-                effReferer = "https://books.yandex.ru/"
-                extraCookie = st.ybCookie
-                if (st.ybToken.isNotBlank()) extraAuth = "OAuth ${st.ybToken}"
-                YandexBooksClient.resolveTrackStreamUrlBlocking(bUuid, tId, st.ybCookie, st.ybToken)
-                    ?: return@runCatching null
-            }
-            VkAudiobooksClient.isVkTrackUri(url) -> {
-                val spec = VkAudiobooksClient.extractTrackSpecFromUri(url)
-                effReferer = "https://m.vk.com/"
-                extraCookie = st.vkCookie
-                VkAudiobooksClient.resolveTrackStreamUrlBlocking(spec, st.vkCookie, st.vkToken, st.vkUid)
-                    ?: return@runCatching null
-            }
-            else -> url
-        }
+        val effectiveUrl = url
         val rb = Request.Builder()
             .url(effectiveUrl)
             .header("User-Agent", Net.UA)
@@ -2201,32 +2182,6 @@ suspend fun downloadCover(ctx: Context, coverUrl: String?, bookUrl: String): Str
 }
 
 suspend fun meta(b: Book, ctx: Context? = null): Meta = withContext(Dispatchers.IO) {
-    if (YandexBooksClient.isYandexBooksUrl(b.url)) {
-        val st = ctx?.let { Store(it) }
-        val yb = YandexBooksClient.fetchBookDetail(b.url, st?.ybCookie.orEmpty(), st?.ybToken.orEmpty())
-        if (yb != null) return@withContext yb.meta
-        return@withContext Meta(
-            title = b.title.takeIf { isHumanReadableTitle(it) }.orEmpty(),
-            author = b.author,
-            reader = b.reader,
-            dur = b.dur,
-            cover = b.cover.orEmpty(),
-            isFragment = false
-        )
-    }
-    if (VkAudiobooksClient.isVkUrl(b.url)) {
-        val st = ctx?.let { Store(it) }
-        val vk = VkAudiobooksClient.fetchVkLinkDetail(ctx, b.url, st?.vkCookie.orEmpty(), st?.vkToken.orEmpty(), st?.vkUid ?: 0L)
-        if (vk != null) return@withContext vk.meta
-        return@withContext Meta(
-            title = b.title.takeIf { isHumanReadableTitle(it) && !VkAudiobooksClient.isVkBlockedTitleOrPage(it) }.orEmpty(),
-            author = b.author,
-            reader = b.reader,
-            dur = b.dur,
-            cover = b.cover.orEmpty(),
-            isFragment = false
-        )
-    }
     if (isDirectAudioStreamUrl(b.url) || isDirectM3uPlaylistUrl(b.url)) {
         val directTitle = cleanDisplayText(b.title).ifBlank { humanizeSlug(b.url) }.ifBlank { "Аудиокнига по ссылке" }
         return@withContext Meta(
@@ -2668,53 +2623,6 @@ private fun fetchExternalPlaylists(html: String, baseUrl: String): List<Pair<Str
  *    when static HTML yields 0 chapters or only a single ambiguous link on a JS-player page.
  */
 suspend fun audio(ctx: Context, b: Book): AudioResult {
-    if (YandexBooksClient.isYandexBooksUrl(b.url)) {
-        val st = Store(ctx)
-        val yb = YandexBooksClient.fetchBookDetail(b.url, st.ybCookie, st.ybToken)
-            ?: return AudioResult(
-                chapters = emptyList(),
-                isFragment = false,
-                note = "Не удалось загрузить карточку из Яндекс Книг — подбираем озвучку для плеера…"
-            )
-        if (yb.chapters.isNotEmpty()) {
-            return AudioResult(
-                chapters = yb.chapters,
-                isFragment = false,
-                note = ""
-            )
-        }
-        val reason = when {
-            yb.drmProtected -> "Книга в Яндекс Книгах защищена DRM — подбираем открытую озвучку для плеера…"
-            yb.authRequired -> "Для прямого потока Яндекс Книг нужен вход — подбираем открытую озвучку для плеера…"
-            else -> "Подбираем открытую озвучку для прослушивания в плеере…"
-        }
-        return AudioResult(
-            chapters = emptyList(),
-            isFragment = false,
-            note = reason
-        )
-    }
-    if (VkAudiobooksClient.isVkUrl(b.url)) {
-        val st = Store(ctx)
-        val vk = VkAudiobooksClient.fetchVkLinkDetail(ctx, b.url, st.vkCookie, st.vkToken, st.vkUid)
-            ?: return AudioResult(
-                chapters = emptyList(),
-                isFragment = false,
-                note = "Не удалось прочитать пост ВК — подбираем озвучку для плеера…"
-            )
-        if (vk.chapters.isNotEmpty()) {
-            return AudioResult(
-                chapters = vk.chapters,
-                isFragment = false,
-                note = ""
-            )
-        }
-        return AudioResult(
-            chapters = emptyList(),
-            isFragment = false,
-            note = "Подбираем доступный аудиопоток для прослушивания в плеере…"
-        )
-    }
     if (isDirectAudioStreamUrl(b.url)) {
         val label = cleanDisplayText(b.title).ifBlank { humanizeSlug(b.url) }.ifBlank { "Часть 1" }
         return AudioResult(chapters = listOf(label to b.url), isFragment = false, note = "")

@@ -174,41 +174,6 @@ class PlaybackService : MediaSessionService() {
             object : ResolvingDataSource.Resolver {
                 override fun resolveDataSpec(dataSpec: DataSpec): DataSpec {
                     val scheme = dataSpec.uri.scheme
-                    if (scheme == YandexBooksClient.TRACK_SCHEME) {
-                        val (bookUuid, trackId) = YandexBooksClient.parseTrackUri(dataSpec.uri.toString())
-                        val st = Store(this@PlaybackService)
-                        val resolvedUrl = YandexBooksClient.resolveTrackStreamUrlBlocking(
-                            bookUuid = bookUuid,
-                            trackId = trackId,
-                            cookie = st.ybCookie,
-                            token = st.ybToken
-                        ) ?: throw IOException("Не удалось получить поток Яндекс Книг — проверьте вход или выберите другую озвучку")
-                        val hdrs = LinkedHashMap<String, String>()
-                        hdrs["Referer"] = "https://books.yandex.ru/"
-                        if (st.ybCookie.isNotBlank()) hdrs["Cookie"] = st.ybCookie
-                        if (st.ybToken.isNotBlank()) hdrs["Authorization"] = "OAuth ${st.ybToken}"
-                        return dataSpec.buildUpon()
-                            .setUri(Uri.parse(resolvedUrl))
-                            .setHttpRequestHeaders(hdrs)
-                            .build()
-                    }
-                    if (scheme == VkAudiobooksClient.TRACK_SCHEME) {
-                        val spec = VkAudiobooksClient.extractTrackSpecFromUri(dataSpec.uri.toString())
-                        val st = Store(this@PlaybackService)
-                        val resolvedUrl = VkAudiobooksClient.resolveTrackStreamUrlBlocking(
-                            trackSpec = spec,
-                            vkCookie = st.vkCookie,
-                            vkToken = st.vkToken,
-                            vkUid = st.vkUid
-                        ) ?: throw IOException("Не удалось получить аудиопоток ВК — войдите в ВК или выберите другую озвучку")
-                        val hdrs = LinkedHashMap<String, String>()
-                        hdrs["Referer"] = "https://m.vk.com/"
-                        if (st.vkCookie.isNotBlank()) hdrs["Cookie"] = st.vkCookie
-                        return dataSpec.buildUpon()
-                            .setUri(Uri.parse(resolvedUrl))
-                            .setHttpRequestHeaders(hdrs)
-                            .build()
-                    }
                     if (scheme == "http" || scheme == "https") {
                         val st = Store(this@PlaybackService)
                         val savedRef = st.currentStreamReferer

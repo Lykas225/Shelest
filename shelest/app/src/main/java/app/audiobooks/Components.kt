@@ -3269,8 +3269,6 @@ fun AddBookByLinkDialog(
 
                 if (parsedPreview != null && errorMsg.isBlank()) {
                     val hint = when {
-                        YandexBooksClient.isYandexBooksUrl(parsedPreview) -> "Яндекс Книги — загрузим обложку, автора и главы"
-                        VkAudiobooksClient.isVkUrl(parsedPreview) -> "ВК Аудиокниги — загрузим пост, главы и запустим в плеере"
                         isDirectAudioStreamUrl(parsedPreview) -> "Прямой аудиопоток — откроется мгновенно"
                         isDirectM3uPlaylistUrl(parsedPreview) -> "Плейлист M3U — загрузим все главы"
                         else -> "Веб-страница книги — извлечём обложку, описание и главы"

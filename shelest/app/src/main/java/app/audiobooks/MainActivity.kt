@@ -249,36 +249,6 @@ fun ShelestRoot(
     var historyOpen by remember { mutableStateOf(false) }
     var telegramOpen by remember { mutableStateOf(false) }
     var telegramInitialTab by remember { mutableStateOf(0) }
-    var yandexBooksOpen by remember { mutableStateOf(false) }
-    var vkOpen by remember { mutableStateOf(false) }
-
-    // Яндекс Книги state
-    var ybCookie by remember { mutableStateOf(st.ybCookie) }
-    var ybToken by remember { mutableStateOf(st.ybToken) }
-    var ybLogin by remember { mutableStateOf(st.ybLogin) }
-    var ybHasPlus by remember { mutableStateOf(st.ybHasPlus) }
-    var showYbAuth by remember { mutableStateOf(false) }
-    var ybAuthChecking by remember { mutableStateOf(false) }
-    var ybAuthError by remember { mutableStateOf("") }
-    var ybSearchQ by remember { mutableStateOf("") }
-    var ybResults by remember { mutableStateOf<List<Book>>(emptyList()) }
-    var ybShelfBooks by remember { mutableStateOf<List<Book>>(emptyList()) }
-    var ybBusy by remember { mutableStateOf(false) }
-    var ybMsg by remember { mutableStateOf("") }
-
-    // ВК Аудиокниги state (works both without login and with optional VK login)
-    var vkCookie by remember { mutableStateOf(st.vkCookie) }
-    var vkToken by remember { mutableStateOf(st.vkToken) }
-    var vkLogin by remember { mutableStateOf(st.vkLogin) }
-    var vkUid by remember { mutableStateOf(st.vkUid) }
-    var showVkAuth by remember { mutableStateOf(false) }
-    var vkAuthChecking by remember { mutableStateOf(false) }
-    var vkAuthError by remember { mutableStateOf("") }
-    var vkSearchQ by remember { mutableStateOf("") }
-    var vkResults by remember { mutableStateOf<List<Book>>(emptyList()) }
-    var vkMyBooks by remember { mutableStateOf<List<Book>>(emptyList()) }
-    var vkBusy by remember { mutableStateOf(false) }
-    var vkMsg by remember { mutableStateOf("") }
     var libraryInitialCat by remember { mutableStateOf(0) }
     var menuInitialSection by remember { mutableStateOf(0) }
 
@@ -678,8 +648,6 @@ fun ShelestRoot(
     BackHandler(sel != null && !full) { sel = null }
     BackHandler(historyOpen && sel == null && !full) { historyOpen = false }
     BackHandler(telegramOpen && sel == null && !historyOpen && !full) { telegramOpen = false }
-    BackHandler(yandexBooksOpen && sel == null && !historyOpen && !telegramOpen && !full) { yandexBooksOpen = false }
-    BackHandler(vkOpen && sel == null && !historyOpen && !telegramOpen && !yandexBooksOpen && !full) { vkOpen = false }
     BackHandler(tab == 1 && showSearchResults && sel == null && !historyOpen && !full) {
         searchJob?.cancel()
         busy = false
@@ -1144,55 +1112,6 @@ fun ShelestRoot(
             var effectiveFrag = audioRes.isFragment || loadedMeta.isFragment
             st.setFragment(activeBook.url, effectiveFrag)
 
-            // For Яндекс Книги or ВК Аудиокниги: if direct stream is DRM-protected or unauthenticated,
-            // automatically resolve playable full-book chapters so the book plays right inside Shelest's player!
-            val isExternalHubBook = YandexBooksClient.isYandexBooksUrl(activeBook.url) || VkAudiobooksClient.isVkUrl(activeBook.url)
-            if (isExternalHubBook && audioRes.chapters.isEmpty()) {
-                msg = "Подбираем доступный аудиопоток для плеера…"
-                val active = SITES.filter { it.name !in off }
-                val discovered = findAlternativeVoiceovers(
-                    book = activeBook,
-                    authorHint = loadedMeta.author.ifBlank { activeBook.author },
-                    activeSites = active,
-                    existingUrls = setOf(activeBook.url)
-                ) { foundAlt ->
-                    st.cacheBookCardHints(foundAlt)
-                    withContext(Dispatchers.Main) {
-                        if (sel?.url == activeBook.url && alts.none { it.url == foundAlt.url }) {
-                            alts = (alts + foundAlt).distinctBy { it.url }
-                        }
-                    }
-                }
-                for (candRaw in discovered.take(5)) {
-                    val cand = prepareBook(candRaw)
-                    val altAudio = audio(ctx, cand)
-                    val altMeta = meta(cand)
-                    val altFrag = altAudio.isFragment || altMeta.isFragment
-                    st.saveBookMeta(cand.url, altMeta)
-                    st.setFragment(cand.url, altFrag)
-                    if (altAudio.chapters.isNotEmpty()) {
-                        val firstUrl = altAudio.chapters.first().second
-                        val streamOk = withContext(Dispatchers.IO) {
-                            verifyPlayableAudioStreamBlocking(firstUrl, referer = siteOrigin(cand.url))
-                        }
-                        if (!streamOk) continue
-                        if (!altFrag) {
-                            audioRes = altAudio
-                            effectiveFrag = false
-                            selAudioSourceUrl = cand.url
-                            if (sel?.url == activeBook.url && alts.none { it.url == cand.url }) {
-                                alts = (alts + cand).distinctBy { it.url }
-                            }
-                            break
-                        } else if (audioRes.chapters.isEmpty()) {
-                            audioRes = altAudio
-                            effectiveFrag = altFrag
-                            selAudioSourceUrl = cand.url
-                        }
-                    }
-                }
-            }
-
             // If this source only has a fragment or 0 tracks, auto-try other full sources already in alts!
             if (allowAutoSwitch && (effectiveFrag || audioRes.chapters.isEmpty()) && orderedAlts.size > 1) {
                 val backupCandidates = orderedAlts.filter { it.url != activeBook.url }.take(3)
@@ -1317,38 +1236,6 @@ fun ShelestRoot(
         scope.launch {
             val m = resumeMeta
             var audioRes = audio(ctx, e.b)
-            if (audioRes.chapters.isEmpty() && (YandexBooksClient.isYandexBooksUrl(e.b.url) || VkAudiobooksClient.isVkUrl(e.b.url))) {
-                val active = SITES.filter { it.name !in off }
-                val foundList = findAlternativeVoiceovers(
-                    book = e.b,
-                    authorHint = m.author,
-                    activeSites = active,
-                    existingUrls = setOf(e.b.url)
-                ) {}
-                var resolvedRef = e.b.url
-                for (cand in foundList.take(4)) {
-                    val altAudio = audio(ctx, cand)
-                    if (altAudio.chapters.isNotEmpty()) {
-                        val ok = withContext(Dispatchers.IO) {
-                            verifyPlayableAudioStreamBlocking(altAudio.chapters.first().second, referer = siteOrigin(cand.url))
-                        }
-                        if (ok) {
-                            audioRes = altAudio
-                            resolvedRef = cand.url
-                            break
-                        }
-                    }
-                }
-                val a = audioRes.chapters
-                if (a.isEmpty()) {
-                    msg = audioRes.note.ifBlank { "Аудио не найдено на источнике" }
-                    return@launch
-                }
-                msg = ""
-                playChapters(e.b, a, m, e.ch.coerceAtMost(a.size - 1), e.pos, sourceUrlForReferer = resolvedRef, streamReferer = audioRes.workingReferer, streamCookie = audioRes.streamCookie)
-                if (expandPlayer) full = true
-                return@launch
-            }
             val a = audioRes.chapters
             if (a.isEmpty()) {
                 msg = audioRes.note.ifBlank { "Аудио не найдено на источнике" }
@@ -1401,215 +1288,8 @@ fun ShelestRoot(
         }
         historyOpen = false
         telegramOpen = false
-        yandexBooksOpen = false
-                        vkOpen = false
         openBook(book, listOf(book), autoPlay = false, allowAutoSwitch = false)
         return null
-    }
-
-
-    fun loadYandexBooksShelf() {
-        if (ybCookie.isBlank() && ybToken.isBlank()) return
-        scope.launch {
-            ybBusy = true
-            val shelf = YandexBooksClient.fetchMyShelfBooks(ybCookie, ybToken)
-            shelf.forEach { st.cacheBookCardHints(it) }
-            ybShelfBooks = shelf
-            ybBusy = false
-        }
-    }
-
-    fun verifyAndSaveYandexBooksCredentials(rawCookie: String, rawTokenInput: String) {
-        val extractedToken = if (rawTokenInput.isNotBlank()) {
-            YandexBooksClient.extractTokenFromText(rawTokenInput).orEmpty()
-        } else ""
-        if (rawCookie.isBlank() && extractedToken.isBlank()) {
-            ybAuthError = "Не удалось получить сессию или токен. Войдите в Яндекс ID в окне выше."
-            return
-        }
-        ybAuthChecking = true
-        ybAuthError = ""
-        scope.launch {
-            val resAcc = YandexBooksClient.verifySession(rawCookie, extractedToken)
-            ybAuthChecking = false
-            resAcc.onSuccess { accInfo ->
-                st.ybCookie = rawCookie
-                st.ybToken = extractedToken
-                st.ybLogin = accInfo.displayName.ifBlank { accInfo.login }
-                st.ybHasPlus = accInfo.hasPlus
-                ybCookie = rawCookie
-                ybToken = extractedToken
-                ybLogin = st.ybLogin
-                ybHasPlus = accInfo.hasPlus
-                showYbAuth = false
-                ybMsg = "Подключён аккаунт Яндекс Книг: ${ybLogin}"
-                loadYandexBooksShelf()
-                sel?.let { opened ->
-                    if (YandexBooksClient.isYandexBooksUrl(opened.url)) {
-                        openBook(opened, alts, autoPlay = false, allowAutoSwitch = false)
-                    }
-                }
-            }.onFailure { err ->
-                ybAuthError = err.message ?: "Не удалось проверить вход в Яндекс Книги"
-            }
-        }
-    }
-
-    fun searchYandexBooks() {
-        val term = ybSearchQ.trim()
-        if (term.isBlank()) return
-        scope.launch {
-            ybBusy = true
-            ybMsg = "Ищем аудиокниги в Яндекс Книгах…"
-            val list = YandexBooksClient.searchAudiobooks(term, ybCookie, ybToken)
-            list.forEach { st.cacheBookCardHints(it) }
-            ybResults = list
-            ybBusy = false
-            ybMsg = if (list.isEmpty()) "По запросу «$term» ничего не найдено в Яндекс Книгах" else ""
-        }
-    }
-
-    fun addYandexBookByLink(rawInput: String) {
-        scope.launch {
-            ybBusy = true
-            ybMsg = "Загружаем книгу из Яндекс Книг…"
-            val resolved = YandexBooksClient.resolveBookFromLink(rawInput)
-            if (resolved == null) {
-                ybBusy = false
-                ybMsg = "Не удалось распознать ссылку Яндекс Книг. Нужна ссылка вида books.yandex.ru/audiobooks/..."
-                return@launch
-            }
-            val (bookId, canonicalUrl) = resolved
-            val detail = YandexBooksClient.fetchBookDetail(bookId, ybCookie, ybToken)
-            ybBusy = false
-            if (detail == null) {
-                ybMsg = "Не удалось загрузить книгу из Яндекс Книг"
-                return@launch
-            }
-            val book = detail.book.copy(url = canonicalUrl)
-            st.cacheBookCardHints(book)
-            st.saveBookMeta(book.url, detail.meta)
-            if (favs.none { it.b.url == book.url }) {
-                val nextFavs = listOf(Entry(book)) + favs
-                favs = nextFavs
-                st.fav = nextFavs
-            }
-            ybMsg = ""
-            yandexBooksOpen = false
-            openBook(book, listOf(book), autoPlay = false, allowAutoSwitch = false)
-        }
-    }
-
-    LaunchedEffect(yandexBooksOpen, ybCookie, ybToken) {
-        if (yandexBooksOpen && (ybCookie.isNotBlank() || ybToken.isNotBlank()) && ybShelfBooks.isEmpty() && !ybBusy) {
-            loadYandexBooksShelf()
-        }
-    }
-
-    fun loadVkMyBooks() {
-        if (vkCookie.isBlank() && vkToken.isBlank()) return
-        scope.launch {
-            vkBusy = true
-            val mine = VkAudiobooksClient.fetchMyVkAudiobooks(vkCookie, vkToken, vkUid)
-            mine.forEach { st.cacheBookCardHints(it) }
-            vkMyBooks = mine
-            vkBusy = false
-        }
-    }
-
-    fun verifyAndSaveVkCredentials(rawCookie: String, rawTokenInput: String) {
-        val extractedToken = if (rawTokenInput.isNotBlank()) {
-            VkAudiobooksClient.extractTokenFromText(rawTokenInput).orEmpty()
-        } else ""
-        if (rawCookie.isBlank() && extractedToken.isBlank()) {
-            vkAuthError = "Не удалось получить сессию или токен ВК."
-            return
-        }
-        vkAuthChecking = true
-        vkAuthError = ""
-        scope.launch {
-            val resAcc = VkAudiobooksClient.verifyVkSession(rawCookie, extractedToken)
-            vkAuthChecking = false
-            resAcc.onSuccess { accInfo ->
-                st.vkCookie = rawCookie
-                st.vkToken = extractedToken
-                st.vkLogin = accInfo.displayName
-                st.vkUid = accInfo.uid
-                vkCookie = rawCookie
-                vkToken = extractedToken
-                vkLogin = accInfo.displayName
-                vkUid = accInfo.uid
-                showVkAuth = false
-                vkMsg = "Подключён аккаунт ВК: ${vkLogin}"
-                loadVkMyBooks()
-                sel?.let { opened ->
-                    if (VkAudiobooksClient.isVkUrl(opened.url)) {
-                        openBook(opened, alts, autoPlay = false, allowAutoSwitch = false)
-                    }
-                }
-            }.onFailure { err ->
-                vkAuthError = err.message ?: "Не удалось проверить вход в ВКонтакте"
-            }
-        }
-    }
-
-    fun searchVkBooks() {
-        val term = vkSearchQ.trim()
-        if (term.isBlank()) return
-        scope.launch {
-            vkBusy = true
-            vkMsg = "Ищем аудиокниги в ВКонтакте…"
-            val list = VkAudiobooksClient.searchAudiobooks(term, vkCookie, vkToken, vkUid)
-            list.forEach { st.cacheBookCardHints(it) }
-            vkResults = list
-            vkBusy = false
-            vkMsg = if (list.isEmpty()) {
-                if (vkCookie.isBlank() && vkToken.isBlank()) {
-                    "ВК ограничивает поиск без входа. Нажмите «Войти в ВКонтакте» выше или вставьте прямую ссылку на пост/подкаст ВК."
-                } else {
-                    "По запросу «$term» ничего не найдено в ВК"
-                }
-            } else ""
-        }
-    }
-
-    fun addVkBookByLink(rawInput: String) {
-        val normalized = normalizeBookLink(rawInput)
-        if (normalized == null || !VkAudiobooksClient.isVkUrl(normalized)) {
-            vkMsg = "Введите ссылку вида vk.com/wall..., vk.com/music/playlist/... или vk.com/podcasts..."
-            return
-        }
-        scope.launch {
-            vkBusy = true
-            vkMsg = "Загружаем книгу из ВКонтакте…"
-            val detail = VkAudiobooksClient.fetchVkLinkDetail(ctx, normalized, vkCookie, vkToken, vkUid)
-            vkBusy = false
-            if (detail == null) {
-                vkMsg = if (vkCookie.isBlank() && vkToken.isBlank()) {
-                    "ВК перенаправил ссылку на вход VK ID. Нажмите «Войти в ВКонтакте» выше (или найдите эту книгу по названию в Поиске)."
-                } else {
-                    "ВК закрыл доступ к этой записи или истекла сессия — перевойдите в ВКонтакте выше либо найдите книгу по названию."
-                }
-                return@launch
-            }
-            val book = detail.book
-            st.cacheBookCardHints(book)
-            if (detail != null) st.saveBookMeta(book.url, detail.meta)
-            if (favs.none { it.b.url == book.url }) {
-                val nextFavs = listOf(Entry(book)) + favs
-                favs = nextFavs
-                st.fav = nextFavs
-            }
-            vkMsg = ""
-            vkOpen = false
-            openBook(book, listOf(book), autoPlay = false, allowAutoSwitch = false)
-        }
-    }
-
-    LaunchedEffect(vkOpen, vkCookie, vkToken) {
-        if (vkOpen && (vkCookie.isNotBlank() || vkToken.isNotBlank()) && vkMyBooks.isEmpty() && !vkBusy) {
-            loadVkMyBooks()
-        }
     }
 
     fun syncAudioConfig() {
@@ -1697,17 +1377,7 @@ fun ShelestRoot(
 
         castStatusMsg = "Подключаемся к ${device.name}…"
         scope.launch {
-            val effectiveStream = when {
-                YandexBooksClient.isYandexBookTrackUri(streamUrl) -> withContext(Dispatchers.IO) {
-                    val (bUuid, tId) = YandexBooksClient.parseTrackUri(streamUrl)
-                    YandexBooksClient.resolveTrackStreamUrlBlocking(bUuid, tId, st.ybCookie, st.ybToken).orEmpty()
-                }
-                VkAudiobooksClient.isVkTrackUri(streamUrl) -> withContext(Dispatchers.IO) {
-                    val spec = VkAudiobooksClient.extractTrackSpecFromUri(streamUrl)
-                    VkAudiobooksClient.resolveTrackStreamUrlBlocking(spec, st.vkCookie, st.vkToken, st.vkUid).orEmpty()
-                }
-                else -> streamUrl
-            }
+            val effectiveStream = streamUrl
             val resCast = CastManager.castStream(device, effectiveStream, fullTitle, authorTxt)
             resCast.onSuccess {
                 c?.pause()
@@ -2445,29 +2115,11 @@ fun ShelestRoot(
                 telegramInitialTab = 1
                 telegramOpen = true
                 addTelegramChannel(textSnapshot)
-            } else if (asLink != null && YandexBooksClient.isYandexBooksUrl(asLink)) {
-                full = false
-                sel = null
-                historyOpen = false
-                telegramOpen = false
-                yandexBooksOpen = false
-                vkOpen = false
-                addYandexBookByLink(asLink)
-            } else if (asLink != null && VkAudiobooksClient.isVkUrl(asLink)) {
-                full = false
-                sel = null
-                historyOpen = false
-                telegramOpen = false
-                yandexBooksOpen = false
-                vkOpen = false
-                addVkBookByLink(asLink)
             } else if (asLink != null) {
                 full = false
                 sel = null
                 historyOpen = false
                 telegramOpen = false
-                yandexBooksOpen = false
-                        vkOpen = false
                 openBookByLink(asLink, addToFavorites = true)
             }
         }
@@ -2818,8 +2470,6 @@ fun ShelestRoot(
                             activeSourcesCount = SITES.size - off.size,
                             tgBooksCount = localBooks.size,
                             tgChannelsCount = tgChannels.size,
-                            ybConnectedLogin = ybLogin,
-                            vkConnectedLogin = vkLogin,
                             availableRelease = if (!bannerDismissed) availableRelease else null,
                             store = st,
                             onOpenOtaDialog = { showOtaDialog = true },
@@ -2831,8 +2481,6 @@ fun ShelestRoot(
                                 telegramInitialTab = initT
                                 telegramOpen = true
                             },
-                            onOpenYandexBooks = { yandexBooksOpen = true },
-                            onOpenVk = { vkOpen = true },
                             onOpenSearch = { m ->
                                 searchMode = m
                                 tab = 1
@@ -3446,26 +3094,6 @@ fun ShelestRoot(
             )
         }
 
-        if (showYbAuth) {
-            YandexBooksAuthDialog(
-                checking = ybAuthChecking,
-                errorMessage = ybAuthError,
-                onCredentialsCaptured = { ck, tk -> verifyAndSaveYandexBooksCredentials(ck, tk) },
-                onOpenInBrowser = { YandexBooksClient.openOAuthInBrowser(ctx) },
-                onDismiss = { showYbAuth = false }
-            )
-        }
-
-        if (showVkAuth) {
-            VkAuthDialog(
-                checking = vkAuthChecking,
-                errorMessage = vkAuthError,
-                onCredentialsCaptured = { ck, tk -> verifyAndSaveVkCredentials(ck, tk) },
-                onOpenInBrowser = { VkAudiobooksClient.openOAuthInBrowser(ctx) },
-                onDismiss = { showVkAuth = false }
-            )
-        }
-
         if (showSyncDialog) {
             CloudSyncSetupDialog(
                 initialProvider = syncProvider,
@@ -3544,12 +3172,6 @@ fun ShelestRoot(
                         telegramInitialTab = 1
                         telegramOpen = true
                         addTelegramChannel(asLink)
-                        null
-                    } else if (asLink != null && YandexBooksClient.isYandexBooksUrl(asLink)) {
-                        addYandexBookByLink(asLink)
-                        null
-                    } else if (asLink != null && VkAudiobooksClient.isVkUrl(asLink)) {
-                        addVkBookByLink(asLink)
                         null
                     } else {
                         openBookByLink(urlIn, titleIn, saveFav)

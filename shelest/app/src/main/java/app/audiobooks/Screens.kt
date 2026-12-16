@@ -90,15 +90,11 @@ fun HubHomeScreen(
     activeSourcesCount: Int,
     tgBooksCount: Int,
     tgChannelsCount: Int,
-    ybConnectedLogin: String,
-    vkConnectedLogin: String,
     availableRelease: ReleaseInfo?,
     store: Store,
     onOpenOtaDialog: () -> Unit,
     onDismissOtaBanner: () -> Unit,
     onOpenTelegram: (Int) -> Unit,
-    onOpenYandexBooks: () -> Unit,
-    onOpenVk: () -> Unit,
     onOpenSearch: (SearchMode) -> Unit,
     onOpenSources: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -333,20 +329,6 @@ fun HubHomeScreen(
                     trailingIcon = Icons.Rounded.ChevronRight,
                     badge = tgBadge,
                     onClick = { onOpenTelegram(0) }
-                )
-                HubMenuRow(
-                    title = "Яндекс Книги",
-                    leadingIcon = Icons.Rounded.AutoStories,
-                    trailingIcon = Icons.Rounded.ChevronRight,
-                    badge = if (ybConnectedLogin.isNotBlank()) ybConnectedLogin else "Ссылка · Поиск",
-                    onClick = onOpenYandexBooks
-                )
-                HubMenuRow(
-                    title = "ВК Аудиокниги",
-                    leadingIcon = Icons.Rounded.Headphones,
-                    trailingIcon = Icons.Rounded.ChevronRight,
-                    badge = if (vkConnectedLogin.isNotBlank()) vkConnectedLogin else "Без входа · Поиск",
-                    onClick = onOpenVk
                 )
                 HubMenuRow(
                     title = "Настройки & Звук",
@@ -1470,97 +1452,6 @@ fun BookDetailScreen(
                         icon = Icons.Rounded.PlayArrow,
                         enabled = chapters.isNotEmpty(),
                         onClick = { if (chapters.isNotEmpty()) onPlayChapter(0) },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-        }
-
-        // Яндекс Книги sign-in card when viewing a Yandex Books item without login
-        if (YandexBooksClient.isYandexBooksUrl(book.url) && !ybConnected) {
-            item {
-                ForestGlassCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    cornerRadius = 20.dp,
-                    highlightBorder = true,
-                    brush = skin.libraryBentoGradient,
-                    contentPadding = PaddingValues(14.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(skin.accentGradient),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Rounded.AutoStories, null, tint = Color(0xFF141006), modifier = Modifier.size(20.dp))
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Аккаунт Яндекс Книг",
-                                color = cs.onSurface,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "Войдите в Яндекс Книги для доступа к вашей полке — либо сразу нажимайте «Слушать», Шелест уже подобрал доступные главы для плеера.",
-                                color = skin.subtleText,
-                                fontSize = 12.sp,
-                                lineHeight = 16.sp
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    ForestOutlineButton(
-                        text = "Войти в Яндекс Книги",
-                        icon = Icons.Rounded.Login,
-                        onClick = onOpenYandexBooksAuth,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-        }
-
-        // Optional VK sign-in card when viewing a VK item without VK auth
-        if (VkAudiobooksClient.isVkUrl(book.url) && !vkConnected) {
-            item {
-                ForestGlassCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    cornerRadius = 20.dp,
-                    brush = skin.libraryBentoGradient,
-                    contentPadding = PaddingValues(14.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(skin.accentGradient),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Rounded.Headphones, null, tint = Color(0xFF141006), modifier = Modifier.size(20.dp))
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "ВКонтакте (вход необязателен)",
-                                color = cs.onSurface,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "Книга уже готова к прослушиванию в плеере. При желании можно войти в ВК, чтобы открыть ваши аудиозаписи и плейлисты.",
-                                color = skin.subtleText,
-                                fontSize = 12.sp,
-                                lineHeight = 16.sp
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    ForestOutlineButton(
-                        text = "Войти в ВКонтакте",
-                        icon = Icons.Rounded.Login,
-                        onClick = onOpenVkAuth,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
